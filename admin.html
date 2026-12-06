@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Culture Hub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="home.css">
+</head>
+
+<body>
+
+    <nav class="navbar navbar-expand-lg site-navbar">
+        <div class="container-fluid">
+            <a class="navbar-brand logo-area" href="index.html">
+                <img src="images/logo.jpg" alt="Culture Hub Logo" class="logo-img">
+                <span class="logo-text">Culture Hub</span>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNavbar">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                    <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="india.html">India</a></li>
+                    <li class="nav-item"><a class="nav-link" href="japan.html">Japan</a></li>
+                    <li class="nav-item"><a class="nav-link" href="egypt.html">Egypt</a></li>
+                    <li class="nav-item"><a class="nav-link" href="mexico.html">Mexico</a></li>
+                    <li class="nav-item"><a class="nav-link" href="index.html#contact">Contact</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="admin.html">Admin</a></li>
+                </ul>
+                <ul class="navbar-nav mb-2 mb-lg-0" id="auth-nav">
+                    <li class="nav-item"><a class="nav-link" href="login.html">Login</a></li>
+                    <li class="nav-item"><a class="nav-link" href="register.html">Register</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container my-5">
+        <h2 class="mb-4" style="color: #9b783d;">Contact Messages (CRUD)</h2>
+
+        <div class="card p-4 mb-4" style="border-radius: 0; border: 1px solid #ddd;">
+            <h4 id="form-heading" class="mb-3" style="color: #9b783d;">Add or Edit Message</h4>
+            <form id="admin-message-form">
+                <input type="hidden" id="edit-id">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="msg-name" class="form-label">Name</label>
+                        <input type="text" class="form-control" id="msg-name" placeholder="Enter name" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="msg-email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="msg-email" placeholder="Enter email" required>
+                    </div>
+                    <div class="col-md-8">
+                        <label for="msg-subject" class="form-label">Subject</label>
+                        <input type="text" class="form-control" id="msg-subject" placeholder="Enter subject" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="msg-status" class="form-label">Status</label>
+                        <select class="form-select" id="msg-status">
+                            <option value="Pending">Pending</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Resolved">Resolved</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label for="msg-text" class="form-label">Message</label>
+                        <textarea class="form-control" id="msg-text" rows="2" placeholder="Enter message" required></textarea>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary" id="save-btn" style="background-color: #9b783d; border-color: #9b783d; border-radius: 0;">Save Message</button>
+                    <button type="button" class="btn btn-secondary d-none" id="cancel-btn" style="border-radius: 0;" onclick="resetAdminForm()">Cancel Edit</button>
+                </div>
+                <p id="admin-status" class="form-message"></p>
+            </form>
+        </div>
+
+        <div class="table-responsive mb-5">
+            <table class="table table-bordered bg-white">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Subject</th>
+                        <th>Message</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="messages-table-body"></tbody>
+            </table>
+        </div>
+
+        <h2 class="mb-3" style="color: #9b783d;">Registered Users (Read)</h2>
+        <div class="table-responsive">
+            <table class="table table-bordered bg-white">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Registered At</th>
+                    </tr>
+                </thead>
+                <tbody id="users-table-body"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <footer>
+        <h3>Culture Hub</h3>
+        <p>Connecting people to the traditions and stories of the world.</p>
+        <p>&copy; 2026 Culture Hub. All rights reserved.</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="script.js"></script>
+    <script>
+        let allMessages = [];
+
+        async function loadMessages() {
+            const tbody = document.getElementById("messages-table-body");
+            const statusEl = document.getElementById("admin-status");
+
+            try {
+                const response = await fetch("/api/messages");
+                const data = await response.json();
+
+                if (!response.ok) {
+                    tbody.innerHTML = '<tr><td colspan="7">' + escapeHtml(data.message || "Could not load messages.") + "</td></tr>";
+                    return;
+                }
+
+                allMessages = data;
+
+                if (data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7">No contact messages found.</td></tr>';
+                    return;
+                }
+
+                let rowsHtml = "";
+                for (let i = 0; i < data.length; i++) {
+                    const msg = data[i];
+                    rowsHtml +=
+                        "<tr>" +
+                        "<td>" + msg.id + "</td>" +
+                        "<td>" + escapeHtml(msg.name) + "</td>" +
+                        "<td>" + escapeHtml(msg.email) + "</td>" +
+                        "<td>" + escapeHtml(msg.subject) + "</td>" +
+                        "<td>" + escapeHtml(msg.message) + "</td>" +
+                        "<td>" + escapeHtml(msg.status) + "</td>" +
+                        "<td>" +
+                        '<button type="button" class="btn btn-sm btn-warning me-1" style="border-radius: 0;" onclick="editMessage(' + msg.id + ')">Edit</button>' +
+                        '<button type="button" class="btn btn-sm btn-danger" style="border-radius: 0;" onclick="deleteMessage(' + msg.id + ')">Delete</button>' +
+                        "</td>" +
+                        "</tr>";
+                }
+                tbody.innerHTML = rowsHtml;
+            } catch (error) {
+                statusEl.textContent = "Cannot connect to server. Make sure 'npm start' is running.";
+                statusEl.className = "form-message error-message";
+            }
+        }
+
+        async function loadUsers() {
+            const tbody = document.getElementById("users-table-body");
+
+            try {
+                const response = await fetch("/api/users");
+                const data = await response.json();
+
+                if (!response.ok) {
+                    tbody.innerHTML = '<tr><td colspan="4">' + escapeHtml(data.message || "Could not load users.") + "</td></tr>";
+                    return;
+                }
+
+                if (data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4">No registered users found.</td></tr>';
+                    return;
+                }
+
+                let rowsHtml = "";
+                for (let i = 0; i < data.length; i++) {
+                    const user = data[i];
+                    rowsHtml +=
+                        "<tr>" +
+                        "<td>" + user.id + "</td>" +
+                        "<td>" + escapeHtml(user.full_name) + "</td>" +
+                        "<td>" + escapeHtml(user.email) + "</td>" +
+                        "<td>" + escapeHtml(String(user.created_at)) + "</td>" +
+                        "</tr>";
+                }
+                tbody.innerHTML = rowsHtml;
+            } catch (error) {
+                tbody.innerHTML = '<tr><td colspan="4">Cannot connect to server.</td></tr>';
+            }
+        }
+
+        function editMessage(id) {
+            for (let i = 0; i < allMessages.length; i++) {
+                if (allMessages[i].id === id) {
+                    const msg = allMessages[i];
+                    document.getElementById("edit-id").value = msg.id;
+                    document.getElementById("msg-name").value = msg.name;
+                    document.getElementById("msg-email").value = msg.email;
+                    document.getElementById("msg-subject").value = msg.subject;
+                    document.getElementById("msg-status").value = msg.status;
+                    document.getElementById("msg-text").value = msg.message;
+                    document.getElementById("form-heading").textContent = "Edit Message #" + msg.id;
+                    document.getElementById("save-btn").textContent = "Update Message";
+                    document.getElementById("cancel-btn").classList.remove("d-none");
+                    window.scrollTo(0, 0);
+                    break;
+                }
+            }
+        }
+
+        function resetAdminForm() {
+            document.getElementById("admin-message-form").reset();
+            document.getElementById("edit-id").value = "";
+            document.getElementById("form-heading").textContent = "Add or Edit Message";
+            document.getElementById("save-btn").textContent = "Save Message";
+            document.getElementById("cancel-btn").classList.add("d-none");
+        }
+
+        async function deleteMessage(id) {
+            const statusEl = document.getElementById("admin-status");
+
+            try {
+                const response = await fetch("/api/messages/" + id, {
+                    method: "DELETE"
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    statusEl.textContent = data.message;
+                    statusEl.className = "form-message success-message";
+                    loadMessages();
+                } else {
+                    statusEl.textContent = data.message || "Could not delete message.";
+                    statusEl.className = "form-message error-message";
+                }
+            } catch (error) {
+                statusEl.textContent = "Cannot connect to server.";
+                statusEl.className = "form-message error-message";
+            }
+        }
+
+        document.getElementById("admin-message-form").addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const editId = document.getElementById("edit-id").value;
+            const name = document.getElementById("msg-name").value.trim();
+            const email = document.getElementById("msg-email").value.trim();
+            const subject = document.getElementById("msg-subject").value.trim();
+            const status = document.getElementById("msg-status").value;
+            const message = document.getElementById("msg-text").value.trim();
+            const statusEl = document.getElementById("admin-status");
+
+            if (!name || !email || !subject || !message) {
+                statusEl.textContent = "All fields are required.";
+                statusEl.className = "form-message error-message";
+                return;
+            }
+
+            const url = editId ? "/api/messages/" + editId : "/api/contact";
+            const method = editId ? "PUT" : "POST";
+
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        email: email,
+                        subject: subject,
+                        message: message,
+                        status: status
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    statusEl.textContent = data.message;
+                    statusEl.className = "form-message success-message";
+                    resetAdminForm();
+                    loadMessages();
+                } else {
+                    statusEl.textContent = data.message || "Operation failed.";
+                    statusEl.className = "form-message error-message";
+                }
+            } catch (error) {
+                statusEl.textContent = "Cannot connect to server.";
+                statusEl.className = "form-message error-message";
+            }
+        });
+
+        document.addEventListener("DOMContentLoaded", function () {
+            loadMessages();
+            loadUsers();
+        });
+    </script>
+</body>
+
+</html>

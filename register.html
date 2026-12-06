@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Culture Hub Registration</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="register.css">
+</head>
+
+<body>
+
+    <header>
+        <img src="images/logo.jpg" alt="Logo">
+        <h1>Culture Hub</h1>
+    </header>
+
+    <main class="container">
+        <div class="auth-box">
+            <h2>Registration</h2>
+
+            <form id="register-form">
+                <div class="mb-3">
+                    <label for="full_name" class="form-label">Full Name</label>
+                    <input type="text" class="form-control" id="full_name" placeholder="Enter your full name" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email</label>
+                    <input type="email" class="form-control" id="email" placeholder="Enter your email" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" class="form-control" id="password" placeholder="Create password (min 6 chars)" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Register</button>
+                <p id="register-message" class="form-message"></p>
+            </form>
+
+            <div class="auth-links">
+                <p>Already Registered? <a href="login.html">Login Here</a></p>
+                <a href="index.html">Back to Home</a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.getElementById("register-form").addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const fullName = document.getElementById("full_name").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+            const messageEl = document.getElementById("register-message");
+
+            if (fullName === "") {
+                messageEl.textContent = "Full name is required.";
+                messageEl.className = "form-message error-message";
+                return;
+            }
+
+            if (!email.includes("@") || !email.includes(".")) {
+                messageEl.textContent = "Invalid email address.";
+                messageEl.className = "form-message error-message";
+                return;
+            }
+
+            if (password.length < 6) {
+                messageEl.textContent = "Password must be at least 6 characters long.";
+                messageEl.className = "form-message error-message";
+                return;
+            }
+
+            if (window.location.protocol === "file:") {
+                messageEl.textContent = "Please open http://localhost:3000/register.html using the Node.js server.";
+                messageEl.className = "form-message error-message";
+                return;
+            }
+
+            try {
+                const response = await fetch("/api/register", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        full_name: fullName,
+                        email: email,
+                        password: password
+                    })
+                });
+
+                let data = {};
+                try {
+                    data = await response.json();
+                } catch (parseError) {
+                    messageEl.textContent = "Server returned an invalid response. Make sure you opened http://localhost:3000.";
+                    messageEl.className = "form-message error-message";
+                    return;
+                }
+
+                if (response.ok) {
+                    messageEl.textContent = data.message;
+                    messageEl.className = "form-message success-message";
+                    document.getElementById("register-form").reset();
+                } else {
+                    messageEl.textContent = data.message || "Registration failed.";
+                    messageEl.className = "form-message error-message";
+                }
+            } catch (error) {
+                messageEl.textContent = "Cannot connect to the Node.js server. Make sure 'npm start' is running.";
+                messageEl.className = "form-message error-message";
+            }
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
